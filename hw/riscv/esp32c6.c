@@ -37,6 +37,7 @@
 #include "hw/misc/esp32c6_i2c_ana_mst.h"
 #include "hw/misc/esp32c6_jtag.h"
 #include "hw/misc/esp32c6_modem.h"
+#include "hw/misc/esp32c6_saradc.h"
 #include "hw/misc/unimp.h"
 #include "hw/char/esp32c6_uart.h"
 #include "hw/gpio/esp32c6_gpio.h"
@@ -91,6 +92,7 @@ struct Esp32C6MachineState {
     ESP32C6SpiMemState spi_mem;
     ESP32C6I2cAnaMstState i2c_ana_mst;
     ESP32C6ModemState modem;
+    ESP32C6SarAdcState saradc;
 };
 
 #define TYPE_ESP32C6_MACHINE MACHINE_TYPE_NAME("esp32c6")
@@ -327,6 +329,7 @@ static void esp32c6_machine_init(MachineState *machine)
     object_initialize_child(OBJECT(machine), "spi_mem", &ms->spi_mem, TYPE_ESP32C6_SPI_MEM);
     object_initialize_child(OBJECT(machine), "i2c_ana_mst", &ms->i2c_ana_mst, TYPE_ESP32C6_I2C_ANA_MST);
     object_initialize_child(OBJECT(machine), "modem_lpcon", &ms->modem, TYPE_ESP32C6_MODEM);
+    object_initialize_child(OBJECT(machine), "saradc", &ms->saradc, TYPE_ESP32C6_SARADC);
 
     /* Interrupt matrix + PLIC */
     DeviceState *intmatrix_dev = DEVICE(&ms->intmatrix);
@@ -382,6 +385,15 @@ static void esp32c6_machine_init(MachineState *machine)
         sysbus_realize(SYS_BUS_DEVICE(&ms->gpio), &error_fatal);
         MemoryRegion *mr = sysbus_mmio_get_region(SYS_BUS_DEVICE(&ms->gpio), 0);
         memory_region_add_subregion_overlap(sys_mem, DR_REG_GPIO_BASE, mr, 0);
+    }
+
+    /* APB SARADC */
+    {
+        sysbus_realize(SYS_BUS_DEVICE(&ms->saradc), &error_fatal);
+        MemoryRegion *mr = sysbus_mmio_get_region(SYS_BUS_DEVICE(&ms->saradc), 0);
+        memory_region_add_subregion_overlap(sys_mem, DR_REG_APB_SARADC_BASE, mr, 0);
+        sysbus_connect_irq(SYS_BUS_DEVICE(&ms->saradc), 0,
+                           qdev_get_gpio_in(intmatrix_dev, 60 /* ETS_APB_ADC_INTR_SOURCE */));
     }
 
     /* Cache (EXTMEM) */

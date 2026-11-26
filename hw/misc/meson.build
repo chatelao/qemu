@@ -232,6 +232,7 @@ system_ss.add(when: 'CONFIG_RISCV_ESP32C6', if_true: files(
   'esp32c6_lp.c',
   'esp32c6_modem.c',
   'esp32c6_pcr.c',
+  'esp32c6_saradc.c',
   'esp32c6_spi_mem.c',
   'esp_sha.c',
   'esp32c3_sha.c',
